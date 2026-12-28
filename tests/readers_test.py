@@ -60,3 +60,14 @@ class TestNamespaceReader:
         assert_equal(read_conf.read_float('three'), 3.0)
         assert_equal(
             read_conf.read_list_of_string('options'), ['seven', 'stars'])
+
+    def test_readers_share_a_class_but_not_a_namespace(self):
+        first = readers.NamespaceReaders(self.namespace).read_int
+        second = readers.NamespaceReaders('other').read_int
+        assert type(first) is type(second)
+
+        with testing.MockConfiguration({'one': '2'}, namespace='other'):
+            assert first('one') == 1
+            assert second('one') == 2
+            assert first('one', namespace='other') == 2
+        assert second('one', default=0) == 0

@@ -139,17 +139,23 @@ def build_reader(
     :param reader_namespace: the default namespace to use. Defaults to
                              `DEFAULT`.
     """
-    class Reader(ConfigGetValue):
-        def __call__(
-            self,
-            config_key: str,
-            default: Any = UndefToken,
-            namespace: Optional[str] = None,
-            unsued: Optional[str] = None,
-        ) -> ValueProxy:
-            config_namespace = config.get_namespace(namespace or reader_namespace)
-            return validator(_read_config(config_key, config_namespace, default))
-    return Reader()
+    return _Reader(validator, reader_namespace)
+
+
+class _Reader(ConfigGetValue):
+    def __init__(self, validator: Validator, reader_namespace: str) -> None:
+        self.validator = validator
+        self.reader_namespace = reader_namespace
+
+    def __call__(
+        self,
+        config_key: str,
+        default: Any = UndefToken,
+        namespace: Optional[str] = None,
+        unsued: Optional[str] = None,
+    ) -> ValueProxy:
+        config_namespace = config.get_namespace(namespace or self.reader_namespace)
+        return self.validator(_read_config(config_key, config_namespace, default))
 
 
 class NameFactory(Protocol):
